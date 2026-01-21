@@ -47,7 +47,7 @@
 ├─────────────────────┬─────────────────────┬─────────────────────┤
 │      TUI (CLI)      │    Wails GUI        │    REST API         │
 │   (Bubbletea)       │   (React/TS)        │  (للتكامل الخارجي)  │
-│   cmd/vexis-tui/    │   cmd/vexis-gui/    │   cmd/vexis-api/    │
+│   cmd/vexis-linux-tui/    │   cmd/vexis-linux-gui/    │   cmd/vexis-linux-api/    │
 └─────────┬───────────┴──────────┬──────────┴──────────┬──────────┘
           │                      │                     │
           │         ┌────────────┴────────────┐        │
@@ -57,8 +57,8 @@
                                  │
                     ┌────────────▼────────────┐
                     │      Vexis Linux DAEMON       │
-                    │      (vexisd)           │
-                    │   cmd/vexisd/main.go    │
+                    │      (vexis-linux-daemon)           │
+                    │   cmd/vexis-linux-daemon/main.go    │
                     ├─────────────────────────┤
                     │  • Engine Manager       │
                     │  • Lab State (SQLite)   │
@@ -83,13 +83,13 @@ vexislinux/
 │
 ├── cmd/                              # 📦 نقاط الدخول (Entry Points)
 │   │
-│   ├── vexisd/                       # 🔧 الـ Daemon (القلب)
+│   ├── vexis-linux-daemon/                       # 🔧 الـ Daemon (القلب)
 │   │   └── main.go                   # يبدأ كـ service/background process
 │   │
-│   ├── vexis-tui/                    # 📟 واجهة التيرمينال
+│   ├── vexis-linux-tui/                    # 📟 واجهة التيرمينال
 │   │   └── main.go                   # يتصل بالـ daemon عبر IPC
 │   │
-│   ├── vexis-gui/                    # 🖥️ واجهة سطح المكتب
+│   ├── vexis-linux-gui/                    # 🖥️ واجهة سطح المكتب
 │   │   ├── main.go                   # Wails backend bridge
 │   │   └── frontend/                 # React + TypeScript + Tailwind
 │   │       ├── src/
@@ -104,8 +104,8 @@ vexislinux/
 │   │       │   └── styles/
 │   │       └── wails.json
 │   │
-│   └── vexis-cli/                    # ⌨️ أوامر سريعة (بدون TUI)
-│       └── main.go                   # vexis-cli run ubuntu
+│   └── vexis-linux-cli/                    # ⌨️ أوامر سريعة (بدون TUI)
+│       └── main.go                   # vexis-linux-cli run ubuntu
 │
 ├── internal/                         # 🧠 المنطق الأساسي (مشترك)
 │   │
@@ -163,7 +163,7 @@ vexislinux/
 ### كيف يعمل النظام؟
 
 ```
-[المستخدم] → [TUI/GUI/CLI] → [IPC Client] → [Unix Socket] → [vexisd] → [Engine] → [WSL2]
+[المستخدم] → [TUI/GUI/CLI] → [IPC Client] → [Unix Socket] → [vexis-linux-daemon] → [Engine] → [WSL2]
                                                   ↓
                                             [SQLite DB]
                                          (حالة المختبرات)
@@ -174,11 +174,11 @@ vexislinux/
 ```
 1. المستخدم يضغط "Start Lab" في GUI
 2. GUI يرسل: {"method": "lab.start", "params": {"id": "lab-123"}}
-3. vexisd يستلم الرسالة
-4. vexisd يستدعي engine.Start(ctx, "lab-123")
+3. vexis-linux-daemon يستلم الرسالة
+4. vexis-linux-daemon يستدعي engine.Start(ctx, "lab-123")
 5. WSL2Engine ينفذ: wsl -d Ubuntu
-6. vexisd يحدث SQLite: status = "running"
-7. vexisd يرد: {"result": {"status": "running"}}
+6. vexis-linux-daemon يحدث SQLite: status = "running"
+7. vexis-linux-daemon يرد: {"result": {"status": "running"}}
 8. GUI يحدث الواجهة
 ```
 
@@ -204,13 +204,13 @@ Measure-Command { wsl -d Ubuntu -- echo "boot complete" }
 |-------|--------|
 | 1-2 | `internal/daemon/server.go`: Unix Socket listener |
 | 3-4 | `internal/daemon/handlers.go`: معالجة `lab.start`, `lab.stop`, `lab.list` |
-| 5 | `cmd/vexisd/main.go`: نقطة الدخول |
+| 5 | `cmd/vexis-linux-daemon/main.go`: نقطة الدخول |
 | 6-7 | اختبار: daemon يعمل في الخلفية ويستجيب |
 
 **معيار القبول**:
 ```bash
 # في terminal 1
-$ ./vexisd
+$ ./vexis-linux-daemon
 
 # في terminal 2
 $ echo '{"method":"lab.list"}' | nc -U /tmp/vexis.sock
@@ -224,18 +224,18 @@ $ echo '{"method":"lab.list"}' | nc -U /tmp/vexis.sock
 | اليوم | المهمة |
 |-------|--------|
 | 1-2 | `internal/client/client.go`: عميل IPC |
-| 3-4 | `cmd/vexis-cli/main.go`: أوامر Cobra (`run`, `list`, `stop`) |
+| 3-4 | `cmd/vexis-linux-cli/main.go`: أوامر Cobra (`run`, `list`, `stop`) |
 | 5-7 | اختبار: CLI يتحدث مع daemon |
 
 **معيار القبول**:
 ```bash
-$ ./vexis-cli list
+$ ./vexis-linux-cli list
 No labs running.
 
-$ ./vexis-cli run Ubuntu
+$ ./vexis-linux-cli run Ubuntu
 Lab started: ubuntu-1234
 
-$ ./vexis-cli list
+$ ./vexis-linux-cli list
 [running] ubuntu-1234
 ```
 
@@ -245,7 +245,7 @@ $ ./vexis-cli list
 
 | اليوم | المهمة |
 |-------|--------|
-| 1-3 | `cmd/vexis-tui/main.go`: واجهة Bubbletea بسيطة |
+| 1-3 | `cmd/vexis-linux-tui/main.go`: واجهة Bubbletea بسيطة |
 | 4-5 | ربط TUI بالـ daemon عبر `internal/client/` |
 | 6-7 | اختبار: TUI يعرض المختبرات ويتحكم فيها |
 
@@ -257,7 +257,7 @@ $ ./vexis-cli list
 
 | اليوم | المهمة |
 |-------|--------|
-| 1-3 | `wails init -n vexis-gui -t react-ts` |
+| 1-3 | `wails init -n vexis-linux-gui -t react-ts` |
 | 4-7 | `frontend/src/components/`: Sidebar, LabView, Terminal |
 | 8-10 | ربط React بـ Go backend عبر Wails bindings |
 | 11-14 | اختبار: GUI كاملة تعمل |
