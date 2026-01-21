@@ -1,0 +1,36 @@
+# Binary files
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+bin/
+build/bin/
+
+# Wails specific
+cmd/vexis-linux-gui/build/bin/
+cmd/vexis-linux-gui/frontend/dist/
+cmd/vexis-linux-gui/frontend/node_modules/
+cmd/vexis-linux-gui/frontend/wailsjs/
+
+# Go dependencies & build
+vendor/
+go.work
+.cache/
+go.sum
+
+# OS specific
+.DS_Store
+Thumbs.db
+
+# Vexis Linux state
+*.db
+*.sock
+*.pipe
+internal/labs/vexis.db
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.bak
